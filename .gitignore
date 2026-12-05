@@ -26,3 +26,8 @@ mail-vue/dist
 .wrangler
 .venv
 git-tools.js
+
+# local secrets
+jwt_secret.txt
+.dev.vars
+.dev.vars.*

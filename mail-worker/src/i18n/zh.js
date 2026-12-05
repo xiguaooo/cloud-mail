@@ -17,6 +17,8 @@ const zh = {
 	noOsSendAtt: '对象存储未配置不能发送附件',
 	disabledSend: '邮件发送功能已停用',
 	oauthDisabled: '该 OAuth 登录未启用',
+	kipoNotEnabled: '奇珀通行证登录未配置',
+	kipoNotProvisioned: '该奇珀账号尚未开通邮箱，请先在奇珀通行证完成开通',
 	daySendLimit: '发送次数已到达每日限制',
 	totalSendLimit: '发送次数已到达限制',
 	daySendLack: '当日剩余发送次数不足',

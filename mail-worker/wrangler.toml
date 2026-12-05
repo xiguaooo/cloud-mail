@@ -6,42 +6,51 @@ keep_vars = true
 [observability]
 enabled = true
 
-#[[d1_databases]]
-#binding = "db"			#d1数据库绑定名默认不可修改
-#database_name = ""		#d1数据库名字
-#database_id = ""		#d1数据库id
+[[d1_databases]]
+binding = "db"			# D1 数据库绑定名，默认不可修改
+database_name = "cloud-mail-db"		# D1 数据库名
+database_id = "e388132c-4630-49b9-afb5-771ef6b910c2"		# D1 数据库 ID
 
-#[[kv_namespaces]]
-#binding = "kv"			#kv绑定名默认不可修改
-#id = ""					#kv数据库id
+[[kv_namespaces]]
+binding = "kv"			# KV 绑定名，默认不可修改
+id = "7a43a64dcdbc4929a5f14fb06c2e365a"					# KV 命名空间 ID
 
-#[[r2_buckets]]
-#binding = "r2"			#r2对象存储绑定名默认不可修改
-#bucket_name = ""		#r2对象存储桶的名字
+[[r2_buckets]]
+binding = "r2"			# R2 对象存储绑定名，默认不可修改
+bucket_name = "cloud-mail-r2"		# R2 存储桶名称
 
 #[[send_email]]
-#name = "email"			#CF发件, 配置后优先使用
+#name = "email"			# CF 邮件，配置后优先使用
 
 [ai]
 binding = "ai"
 
 [assets]
-binding = "assets"		#静态资源绑定名默认不可修改
-directory = "./dist"	#前端vue项目打包的静态资源存放位置,默认dist
+binding = "assets"		# 静态资源绑定名，默认不可修改
+directory = "./dist"	# 前端 vue 项目打包后的静态资源存放位置，默认 dist
 not_found_handling = "single-page-application"
 run_worker_first = true
 
 [triggers]
-crons = ["0 * * * *"]	#每小时执行；resetDaySendCount 仅在 UTC 0 点生效
-
+crons = ["0 * * * *"]	# 每小时执行；resetDaySendCount 仅在 UTC 0 点生效
 
 [vars]
-#ai_model = ""			#ai模型,不填默认使用@cf/meta/llama-3.1-8b-instruct-fast
-#analysis_cache = false			#是否开启分析数据缓存
-#orm_log = false			#是否sql日志
-#domain = []				#邮件域名可可配置多个 示例: ["example1.com","example2.com"]
-#admin = ""					#管理员的邮箱	示例: admin@example.com
-#jwt_secret = ""			#jwt令牌的密钥,随便填一串字符串
+# ai_model = ""			# AI 模型，不填默认使用 @cf/meta/llama-3.1-8b-instruct-fast
+# analysis_cache = false	# 是否缓存分析数据
+# orm_log = false			# 是否打印 sql 日志
+domain = ["kipo.dpdns.org"]		# 邮件域名，可配置多个，示例: ["example1.com","example2.com"]
+admin = "admin@kipo.dpdns.org"		# 管理员邮箱，示例: admin@example.com
+
+# jwt_secret 不要写在此处，请用 Secret 设置：
+#   wrangler secret put jwt_secret
+# （原本在此处存在明文密钥，已移除；本地开发请放在 .dev.vars）
+
+# ---- 奇珀通行证集成 ----
+kipo_passport_url = "https://passport.kipo.dpdns.org"			# 奇珀通行证地址
+kipo_client_id = "kipo-cloudmail"				# 奇珀通行证 OIDC 客户端 ID
+kipo_audience = "kipo-cloudmail"				# 服务令牌受众（aud）
+kipo_callback_url = "https://mail.kipo.dpdns.org/api/oauth/kipo/callback"	# OIDC 回调地址
+kipo_web_url = "https://mail.kipo.dpdns.org"				# 登录成功后回跳的前端地址
 
 [build]
 command = "pnpm --prefix ../mail-vue install && pnpm --prefix ../mail-vue run build"

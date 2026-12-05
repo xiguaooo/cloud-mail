@@ -49,6 +49,10 @@
             <Icon v-else :icon="p.icon" width="18" height="18" style="margin-right: 10px" />
             {{ p.label }}
           </el-button>
+          <el-button v-if="kipoEnabled" class="btn" style="margin-top: 10px" @click="kipoLogin">
+            <Icon icon="simple-icons:openid" width="18" height="18" style="margin-right: 10px" />
+            奇珀通行证
+          </el-button>
         </div>
         <div v-show="show !== 'login'">
           <el-input :class="!hideLoginDomain ? 'email-input' : ''" v-model="registerForm.email" type="text" :placeholder="$t('emailAccount')"
@@ -102,48 +106,17 @@
             {{ p.label }}
           </el-button>
         </div>
-        <template v-if="settingStore.settings.register === 0">
+        <template v-if="settingStore.settings.register === 0 && !kipoEnabled">
           <div class="switch" @click="show = 'register'" v-if="show === 'login'">{{ $t('noAccount') }}
             <span>{{ $t('regSwitch') }}</span></div>
           <div class="switch" @click="show = 'login'" v-else>{{ $t('hasAccount') }} <span>{{ $t('loginSwitch') }}</span>
           </div>
         </template>
+        <div class="switch" v-else-if="kipoEnabled" style="text-align:center">
+          {{ $t('regByKipo') || '账号由奇珀通行证统一管理' }}
+        </div>
       </div>
     </div>
-    <el-dialog class="bind-dialog" v-model="showBindForm"  title="注册邮箱" >
-      <div class="bind-container">
-        <el-input :class="!hideLoginDomain ? 'email-input' : ''" v-model="bindForm.email" type="text" :placeholder="$t('emailAccount')" autocomplete="off" @keyup.enter="bind">
-          <template #append v-if="!hideLoginDomain">
-            <div @click.stop="openSelect">
-              <el-select
-                  ref="mySelect"
-                  v-model="suffix"
-                  :placeholder="$t('select')"
-                  class="select"
-              >
-                <el-option
-                    v-for="item in domainList"
-                    :key="item"
-                    :label="item"
-                    :value="item"
-                />
-              </el-select>
-              <div>
-                <span>{{ suffix }}</span>
-                <Icon class="setting-icon" icon="mingcute:down-small-fill" width="20" height="20"/>
-              </div>
-            </div>
-          </template>
-        </el-input>
-        <el-input v-if="settingStore.settings.regKey === 0" v-model="bindForm.code" :placeholder="$t('regKey')"
-                  type="text" autocomplete="off" @keyup.enter="bind"/>
-        <el-input v-if="settingStore.settings.regKey === 2" v-model="bindForm.code"
-                  :placeholder="$t('regKeyOptional')" type="text" autocomplete="off" @keyup.enter="bind"/>
-        <el-button class="btn" type="primary" @click="bind" :loading="bindLoading"
-        >绑定
-        </el-button>
-      </div>
-    </el-dialog>
     <a v-show="settingStore.settings.projectLink" class="github" href="https://github.com/maillab/cloud-mail">
       <Icon icon="mingcute:github-line" color="#1890ff" width="20" height="20" />
     </a>
@@ -167,7 +140,7 @@ import {cvtR2Url} from "@/utils/convert.js";
 import {loginUserInfo} from "@/request/my.js";
 import {permsToRouter} from "@/perm/perm.js";
 import {useI18n} from "vue-i18n";
-import {oauthBindUser, oauthLinuxDoLogin, oauthGithubLogin, oauthGoogleLogin} from "@/request/ouath.js";
+import {oauthLinuxDoLogin, oauthGithubLogin, oauthGoogleLogin, kipoLoginUrl, kipoLoginByTicket, kipoStatus} from "@/request/ouath.js";
 
 const {t} = useI18n();
 const accountStore = useAccountStore();
@@ -176,10 +149,9 @@ const uiStore = useUiStore();
 const settingStore = useSettingStore();
 const route = useRoute();
 const loginLoading = ref(false)
-const bindLoading = ref(false)
 const oauthLoading = ref(false);
-const showBindForm = ref(false);
 const show = ref('login')
+const kipoEnabled = ref(false)
 
 const oauthKeys = ['linuxdo', 'github', 'google']
 
@@ -197,12 +169,6 @@ const oauthProviders = computed(() => {
     { key: 'linuxdo', label: 'LinuxDo', icon: '/image/linuxdo.webp', iconType: 'image' },
   ]
   return allProviders.filter(p => settingStore.settings[p.key + 'Switch'] === 0)
-})
-
-const bindForm = reactive({
-  email: '',
-  oauthUserId: '',
-  code: ''
 })
 
 const form = reactive({
@@ -304,8 +270,58 @@ const loginFns = {
 }
 
 oauthGetUser();
+loadKipoStatus();
+
+function loadKipoStatus() {
+  kipoStatus().then(() => {
+    kipoEnabled.value = true
+  }).catch(() => {
+    kipoEnabled.value = false
+  })
+}
+
+function kipoLogin() {
+  if (oauthLoading.value) return
+  oauthLoading.value = true
+  kipoLoginUrl().then(data => {
+    window.location.href = data.url
+  }).catch(() => {
+    oauthLoading.value = false
+    ElMessage({
+      message: '无法连接奇珀通行证，请稍后再试',
+      type: 'error',
+      plain: true,
+    })
+  })
+}
+
+function kipoConsumeTicket() {
+
+  const params = new URLSearchParams(window.location.search)
+  const ticket = params.get('kipo_ticket')
+  const error = params.get('kipo_error')
+  if (!ticket && !error) return false
+
+  window.history.replaceState({}, '', window.location.origin + window.location.pathname)
+
+  if (error) {
+    ElMessage({message: error, type: 'error', plain: true, duration: 5000})
+    return false
+  }
+
+  oauthLoading.value = true
+  kipoLoginByTicket(ticket).then(data => {
+    saveToken(data.token)
+  }).catch(() => {
+    oauthLoading.value = false
+  })
+
+  return true
+}
 
 async function oauthGetUser() {
+
+  if (kipoConsumeTicket()) return
 
   const params = new URLSearchParams(window.location.search)
   const code = params.get('code')
@@ -318,13 +334,10 @@ async function oauthGetUser() {
 
   loginFns[provider](code, window.location.origin + '/login').then(data => {
 
-    bindForm.oauthUserId = data.userInfo.oauthUserId;
-
     if (!data.token) {
-      showBindForm.value = true
       oauthLoading.value = false
       ElMessage({
-        message: '请注册绑定一个邮箱',
+        message: '该第三方账号尚未绑定邮箱，请使用奇珀通行证登录',
         type: 'warning',
         duration: 4000,
         plain: true,
@@ -335,65 +348,6 @@ async function oauthGetUser() {
     saveToken(data.token);
   }).catch(() => {
     oauthLoading.value = false
-  })
-}
-
-function bind() {
-
-  if (bindLoading.value) return
-
-  if (!bindForm.email) {
-    ElMessage({
-      message: t('emptyEmailMsg'),
-      type: 'error',
-      plain: true,
-    })
-    return
-  }
-
-
-  if (getEmailName(bindForm.email).length < settingStore.settings.minEmailPrefix) {
-    ElMessage({
-      message: t('minEmailPrefix', {msg: settingStore.settings.minEmailPrefix}),
-      type: 'error',
-      plain: true,
-    })
-    return
-  }
-
-  let email = getFullEmail(bindForm.email);
-
-
-  if (!isEmail(email)) {
-    ElMessage({
-      message: t('notEmailMsg'),
-      type: 'error',
-      plain: true,
-    })
-    return
-  }
-
-  if (settingStore.settings.regKey === 0) {
-
-    if (!bindForm.code) {
-
-      ElMessage({
-        message: t('emptyRegKeyMsg'),
-        type: 'error',
-        plain: true,
-      })
-      return
-    }
-
-  }
-
-  const form = {email, oauthUserId: bindForm.oauthUserId, code: bindForm.code}
-
-  bindLoading.value = true
-  oauthBindUser(form).then(data => {
-    saveToken(data.token)
-  }).catch(() => {
-    bindLoading.value = false
   })
 }
 
@@ -452,7 +406,6 @@ async function saveToken(token) {
   await router.replace({name: 'layout'})
   uiStore.showNotice()
   oauthLoading.value = false;
-  bindLoading.value = false;
 }
 
 function refreshWebsiteConfig() {

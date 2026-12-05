@@ -134,6 +134,7 @@ const en = {
     noAccount: 'Don\'t have an account? \u200B',
     hasAccount: 'Already have an account? \u200B',
     regSwitch: 'Sign up',
+    regByKipo: 'Accounts are managed by Kipo Passport',
     loginSwitch: 'Sign in',
     websiteSetting: 'General',
     websiteReg: 'Sign Up',

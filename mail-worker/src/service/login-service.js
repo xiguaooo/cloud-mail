@@ -19,6 +19,9 @@ import dayjs from 'dayjs';
 import { toUtc } from '../utils/date-uitil';
 import { t } from '../i18n/i18n.js';
 import verifyRecordService from './verify-record-service';
+import orm from '../entity/orm';
+import user from '../entity/user';
+import { eq } from 'drizzle-orm';
 
 const loginService = {
 
@@ -223,6 +226,16 @@ const loginService = {
 
 		if (!await cryptoUtils.verifyPassword(password, userRow.salt, userRow.password) && !noVerifyPwd) {
 			throw new BizError(t('IncorrectPwd'));
+		}
+
+		// 旧版 SHA-256 哈希在登录成功后惰性升级为 PBKDF2
+		if (!noVerifyPwd && cryptoUtils.needsRehash(userRow.password)) {
+			try {
+				const { salt, hash } = await cryptoUtils.hashPassword(password);
+				await orm(c).update(user).set({ password: hash, salt }).where(eq(user.userId, userRow.userId)).run();
+			} catch (e) {
+				console.error('password rehash failed:', e);
+			}
 		}
 
 		const uuid = uuidv4();

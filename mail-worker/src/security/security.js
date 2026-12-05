@@ -5,6 +5,7 @@ import KvConst from '../const/kv-const';
 import dayjs from 'dayjs';
 import userService from '../service/user-service';
 import permService from '../service/perm-service';
+import { verifyKipoServiceToken } from '../utils/kipo-utils';
 import { t } from '../i18n/i18n'
 import app from '../hono/hono';
 
@@ -17,8 +18,13 @@ const exclude = [
 	'/init',
 	'/public/genToken',
 	'/telegram',
-	'/test',
-	'/oauth'
+	'/oauth/linuxDo/login',
+	'/oauth/github/login',
+	'/oauth/google/login',
+	'/oauth/kipo/login',
+	'/oauth/kipo/callback',
+	'/oauth/kipo/loginByTicket',
+	'/oauth/kipo/status'
 ];
 
 const requirePerms = [
@@ -98,6 +104,16 @@ app.use('*', async (c, next) => {
 	});
 
 	if (index > -1) {
+		return await next();
+	}
+
+	if (path.startsWith('/public/kipo')) {
+
+		// 奇珀通行证服务接口：校验奇珀签名的 ES256 服务 JWT
+		await verifyKipoServiceToken(c, c.req.header(constant.TOKEN_HEADER));
+
+		c.set('kipo', true);
+
 		return await next();
 	}
 

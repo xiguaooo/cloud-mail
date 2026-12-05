@@ -134,6 +134,7 @@ const zh = {
     noAccount: '还没有账号?',
     hasAccount: '已有账号?',
     regSwitch: '创建账号',
+    regByKipo: '账号由奇珀通行证统一管理',
     loginSwitch: '去登录',
     websiteSetting: '基本设置',
     websiteReg: '用户注册',
